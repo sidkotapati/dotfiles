@@ -21,6 +21,8 @@ local fileManager = "dolphin"
 local menu = "wofi"
 local waybar = "~/.config/waybar/launch.sh"
 
+-- hl.env("PATH", os.getenv("HOME") .. "/.local/bin:" .. os.getenv("PATH"))
+
 hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
 hl.env("XDG_SESSION_TYPE", "wayland")
 hl.env("XDG_SESSION_DESKTOP", "Hyprland")
