@@ -19,12 +19,8 @@ vim.keymap.set('n', '<leader>pR', function()
 end, { desc = '[P]roject run [R]elease' })
 
 vim.keymap.set('n', '<leader>pt', function()
-  vim.cmd '!cargo test'
+  require('overseer').run_task { name = 'cargo test', autostart = true }
 end, { desc = '[P]roject compile [T]est', silent = true })
-
-vim.keymap.set('n', '<leader>pT', function()
-  vim.cmd '!cargo test'
-end, { desc = '[P]roject run [T]est', silent = true })
 
 -- vim.api.nvim_create_autocmd('LspAttach', {
 --   group = vim.api.nvim_create_augroup('RustDiagnostics', {}),
