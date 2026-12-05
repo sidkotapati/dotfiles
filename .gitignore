@@ -1,5 +1,7 @@
 colors.*
 workspaces.conf
+workspaces.lua
 monitors.conf
+monitors.lua
 Session.vim
 .*-api-key

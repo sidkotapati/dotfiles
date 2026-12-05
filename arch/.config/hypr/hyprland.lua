@@ -14,7 +14,7 @@
 
 -- See https://wiki.hyprland.org/Configuring/Monitors/
 -- Source: ~/.config/hypr/monitors.conf — convert this file to Lua and ensure it is on Lua's package.path.
--- require("monitors")
+require("monitors")
 
 local terminal = "alacritty"
 local fileManager = "dolphin"
@@ -259,7 +259,7 @@ hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd(scripts .. "/screen-brightness.sh
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd(scripts .. "/screen-brightness.sh"), { locked = true })
 
 -- Source: ~/.config/hypr/workspaces.conf — convert this file to Lua and ensure it is on Lua's package.path.
-require("workspaces")
+-- require("workspaces")
 
 hl.window_rule({
 	name = "suppress-maximize-events",
