@@ -1,3 +1,14 @@
+local overseer = require 'overseer'
+
+overseer.register_tasks {
+  {
+    name = 'cargo test',
+    group = 'rust',
+    cmd = { 'cargo', 'test' },
+    cwd = '%:p:h',
+  },
+}
+
 vim.keymap.set('n', 'K', function()
   vim.cmd.RustLsp { 'hover', 'actions' }
 end, { silent = true, buffer = vim.api.nvim_get_current_buf() })
@@ -19,18 +30,5 @@ vim.keymap.set('n', '<leader>pR', function()
 end, { desc = '[P]roject run [R]elease' })
 
 vim.keymap.set('n', '<leader>pt', function()
-  require('overseer').run_task { name = 'cargo test', autostart = true }
+  overseer.run_task { name = 'cargo test', autostart = true }
 end, { desc = '[P]roject compile [T]est', silent = true })
-
--- vim.api.nvim_create_autocmd('LspAttach', {
---   group = vim.api.nvim_create_augroup('RustDiagnostics', {}),
---   callback = function(args)
---     local bufnr = args.buf
---     vim.api.nvim_create_autocmd('BufWritePost', {
---       buffer = bufnr,
---       callback = function()
---         vim.diagnostic.setqflist { open = false }
---       end,
---     })
---   end,
--- })

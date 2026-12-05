@@ -5,6 +5,7 @@ return {
     'ellisonleao/dotenv.nvim',
     'nvim-lua/plenary.nvim',
     'nvim-treesitter/nvim-treesitter',
+    'ravitemer/codecompanion-history.nvim',
   },
   opts = {
     display = {
@@ -13,7 +14,22 @@ return {
       },
     },
     adapters = {},
-    interactions = {},
+    interactions = {
+      chat = {
+        tools = {
+          ['web_search'] = {
+            opts = {
+              adapter = 'duckduckgo',
+            },
+          },
+        },
+      },
+    },
+    extensions = {
+      history = {
+        enabled = true,
+      },
+    },
   },
   config = function(_, opts)
     -- Load all LLM adapter configs from the llm/ directory, mirroring how
@@ -28,25 +44,19 @@ return {
     for _, config_file in ipairs(config_files) do
       local file_name = vim.fn.fnamemodify(config_file, ':t:r')
       local config = require('plugins.llm.' .. file_name)
-
       local adapter = config.adapter
-      if not adapter then
-        goto continue
+
+      if adapter then
+        local adapter_name = config.name or file_name
+        opts.adapters[adapter.kind] = opts.adapters[adapter.kind] or {}
+        opts.adapters[adapter.kind][adapter_name] = function()
+          return require('codecompanion.adapters').extend(
+            adapter.inherit,
+            adapter.config
+          )
+        end
+        adapters[adapter_name] = config
       end
-
-      local adapter_name = config.name or file_name
-
-      -- Register generically under whatever kind the config declares.
-      opts.adapters[adapter.kind] = opts.adapters[adapter.kind] or {}
-      opts.adapters[adapter.kind][adapter_name] = function()
-        return require('codecompanion.adapters').extend(
-          adapter.inherit,
-          adapter.config
-        )
-      end
-
-      adapters[adapter_name] = config
-      ::continue::
     end
 
     -- Resolve default interactions from environment variables.
@@ -61,11 +71,11 @@ return {
         -- codecompanion resolves into schema.model.default. A bare adapter
         -- name would ignore the model and fall back to the inherited
         -- adapter's dynamic default (the server's last model).
-        local adapter = env_model
-          and { name = env_adapter, model = env_model }
+        local adapter = env_model and { name = env_adapter, model = env_model }
           or env_adapter
         opts.interactions.chat = opts.interactions.chat or { adapter = adapter }
-        opts.interactions.inline = opts.interactions.inline or { adapter = adapter }
+        opts.interactions.inline = opts.interactions.inline
+          or { adapter = adapter }
       else
         vim.notify(
           ('codecompanion: CC_LLM_ADAPTER %q not found in llm/ configs'):format(

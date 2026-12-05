@@ -18,11 +18,12 @@ return {
       handlers = {
         parse_message_meta = function(self, data)
           local extra = data.extra
-          if extra and extra.reasoning_content then
+          if
+            extra
+            and extra.reasoning_content
+            and extra.reasoning_content ~= ''
+          then
             data.output.reasoning = { content = extra.reasoning_content }
-            if data.output.reasoning == '' then
-              data.output.content = nil
-            end
           end
           return data
         end,
@@ -38,14 +39,14 @@ return {
             end
           end
 
-          local system_message = table.concat(system_messages, '\n\n')
+          local final_messages = {}
 
-          local final_messages = {
-            {
+          if #system_messages > 0 then
+            table.insert(final_messages, {
               role = 'system',
-              content = system_message,
-            },
-          }
+              content = table.concat(system_messages, '\n\n'),
+            })
+          end
 
           for _, msg in ipairs(other_messages) do
             table.insert(final_messages, msg)

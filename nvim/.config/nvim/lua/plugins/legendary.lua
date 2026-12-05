@@ -11,6 +11,5 @@ return {
   },
   keys = {
     { '<leader>sk', '<cmd>Legendary<cr>', desc = '[S]earch [K]eymaps' },
-    { '<leader>sc', '<cmd>Legendary<cr>', desc = '[S]earch [K]eymaps' },
   },
 }

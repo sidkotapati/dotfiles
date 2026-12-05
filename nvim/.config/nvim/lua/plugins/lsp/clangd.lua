@@ -1,7 +1,7 @@
 return {
   cmd = {
     'clangd',
-    '-j=4',
+    '-j=' .. #vim.uv.cpu_info(),
     '--clang-tidy',
   },
 }

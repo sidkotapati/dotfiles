@@ -78,7 +78,7 @@ return {
     {
       '<leader>da',
       function()
-        require('dap').attach(vim.fn.input 'Breakpoint condition: ')
+        require('dap').attach(vim.fn.input 'Attach to (pid or host:port):')
       end,
       desc = '[D]ebug: attach',
     },
