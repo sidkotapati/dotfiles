@@ -1,0 +1,84 @@
+# --- compositor / desktop ---
+hyprland
+hypridle
+hyprlock
+hyprpaper
+hyprpolkitagent
+hyprshot
+waybar
+wofi
+dunst
+matugen
+greetd
+xdg-desktop-portal-hyprland
+qt5-wayland
+qt6-wayland
+wl-clipboard
+xorg-xwininfo
+
+# --- audio ---
+pipewire
+pipewire-alsa
+pipewire-jack
+pipewire-pulse
+wireplumber
+gst-plugin-pipewire
+libpulse
+alsa-utils
+# pwvucontrol is in aur
+
+# --- network ---
+networkmanager
+ufw
+tailscale
+wireguard-tools
+openssh
+wget
+bind
+inetutils
+ethtool
+nmap
+
+# --- bluetooth ---
+blueman
+
+# --- apps ---
+alacritty
+dolphin
+firefox
+discord
+neovim
+zsh
+mpd
+rmpc
+spotify-launcher
+flatpak
+
+# --- dev ---
+base-devel
+git
+github-cli
+stow
+clang
+npm
+dotnet-sdk
+dotnet-runtime
+
+# --- cli ---
+htop
+tree
+less
+man-db
+unzip
+unrar
+pacman-contrib
+
+# --- fonts ---
+adobe-source-han-sans-jp-fonts
+noto-fonts-emoji
+otf-font-awesome
+ttf-hack-nerd
+
+# --- system ---
+glibc-locales
+zram-generator
