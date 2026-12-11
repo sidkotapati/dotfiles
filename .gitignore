@@ -5,3 +5,4 @@ monitors.conf
 monitors.lua
 Session.vim
 .*-api-key
+hyprmon.lua

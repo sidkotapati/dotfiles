@@ -14,7 +14,6 @@
 
 -- See https://wiki.hyprland.org/Configuring/Monitors/
 -- Source: ~/.config/hypr/monitors.conf — convert this file to Lua and ensure it is on Lua's package.path.
-require("monitors")
 
 local terminal = "alacritty"
 local fileManager = "dolphin"
@@ -380,6 +379,7 @@ hl.config({
 		kb_rules = "",
 		follow_mouse = 1,
 		sensitivity = 0, -- -1.0 - 1.0, 0 means no modification.
+		accel_profile = "flat",
 		touchpad = {
 			natural_scroll = false,
 			disable_while_typing = false,
@@ -422,15 +422,17 @@ hl.config({
 	--#####################
 })
 
+-- hyprmon: managed monitor profile include
+require("hyprmon")
+
 hl.on("hyprland.start", function()
+	hl.exec_cmd("hyprlock")
+	hl.exec_cmd("hypridle")
 	hl.exec_cmd(waybar)
 	hl.exec_cmd("hyprpaper")
 	hl.exec_cmd(terminal, { workspace = "2" })
 	hl.exec_cmd("firefox", { workspace = "3" })
-	hl.exec_cmd("vesktop", { workspace = "4" })
+	hl.exec_cmd("discord", { workspace = "4" })
 	hl.exec_cmd("blueman-applet")
 	hl.exec_cmd("waypaper --random")
-	hl.exec_cmd("hypridle")
-	hl.exec_cmd("hyprlock")
 end)
-hl.on("hyprland.start", function() hl.exec_cmd("hyprmonitor daemon") end)
