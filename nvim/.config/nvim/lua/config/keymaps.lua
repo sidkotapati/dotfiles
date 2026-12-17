@@ -52,3 +52,9 @@ vim.keymap.set('n', '<C-S-h>', '<C-w>H', { desc = 'Move window to the left' })
 vim.keymap.set('n', '<C-S-l>', '<C-w>L', { desc = 'Move window to the right' })
 vim.keymap.set('n', '<C-S-j>', '<C-w>J', { desc = 'Move window to the lower' })
 vim.keymap.set('n', '<C-S-k>', '<C-w>K', { desc = 'Move window to the upper' })
+
+-- Ghostty sends Command as the Super modifier via CSI u.
+local editor_modes = { 'n', 'i', 'x' }
+vim.keymap.set(editor_modes, '<D-p>', '<Esc><Cmd>Telescope find_files<CR>', { desc = 'Find files' })
+vim.keymap.set(editor_modes, '<D-b>', '<Esc><Cmd>NvimTreeToggle<CR>', { desc = 'Toggle file tree' })
+vim.keymap.set('n', '<leader>e', '<Cmd>NvimTreeToggle<CR>', { desc = 'Toggle file tree' })
