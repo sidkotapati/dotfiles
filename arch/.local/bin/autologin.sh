@@ -1,1 +1,0 @@
-../../.config/scripts/autologin.sh

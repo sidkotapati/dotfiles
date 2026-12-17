@@ -1,6 +1,0 @@
-hyprmonitor-git
-pwvucontrol
-python-pywalfox
-waypaper
-wlogout
-yay-bin

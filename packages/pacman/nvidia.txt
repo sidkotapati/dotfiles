@@ -1,2 +1,0 @@
-nvidia-open-dkms
-linux-headers

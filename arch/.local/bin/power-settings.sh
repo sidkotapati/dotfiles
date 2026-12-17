@@ -1,1 +1,0 @@
-../../.config/scripts/power-settings.sh

@@ -1,2 +1,0 @@
-steamcmd
-polychromatic   # Razer frontend, pairs with openrazer-daemon

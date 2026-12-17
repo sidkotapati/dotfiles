@@ -1,4 +1,0 @@
-steam
-gamescope
-prismlauncher
-openrazer-daemon
