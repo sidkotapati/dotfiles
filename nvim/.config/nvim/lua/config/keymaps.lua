@@ -2,6 +2,13 @@
 vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>')
 
 -- Diagnostic keymaps
+vim.keymap.set('n', '<leader>td', function()
+  local filter = { bufnr = vim.api.nvim_get_current_buf() }
+  local enabled = not vim.diagnostic.is_enabled(filter)
+  vim.diagnostic.enable(enabled, filter)
+  vim.notify('Diagnostics ' .. (enabled and 'ON' or 'OFF') .. ' for this buffer')
+end, { desc = '[T]oggle [D]iagnostics for this buffer' })
+
 vim.keymap.set(
   'n',
   '<leader>q',
