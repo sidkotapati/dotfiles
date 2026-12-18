@@ -262,6 +262,7 @@ return {
 
       -- Mason v2 enables servers through Neovim's native LSP configuration.
       vim.lsp.config('clangd', {
+        cmd = { 'clangd', '--function-arg-placeholders=0' },
         before_init = function(params, config)
           local root = config.root_dir
           if root and vim.uv.fs_stat(root .. '/MODULE.bazel') then
