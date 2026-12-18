@@ -12,70 +12,231 @@ local function dismiss()
   popup = nil
 end
 
--- Read the pinned Gitsigns cache so staged changes work too, without moving
--- the editing cursor or launching a Git process on every mouse movement.
-local function show()
-  local p = vim.fn.getmousepos()
-  if not target or p.winid ~= target.winid or p.line ~= target.line then
+local ns = api.nvim_create_namespace 'git_change_preview'
+
+-- A zero-length range is anchored immediately before the changed lines.
+local function start(range)
+  return range.start + (range.count == 0 and 1 or 0)
+end
+
+-- Gitsigns can split one edit into adjacent add/delete/change hunks.
+-- Reassemble them for display only, leaving staging and navigation untouched.
+local function block(line, hunks)
+  local h, index = require('gitsigns.hunks').find_hunk(line, hunks)
+  if not h then
     return
   end
+  local function adjacent(x, y)
+    return start(x.added) + x.added.count == start(y.added)
+      and start(x.removed) + x.removed.count == start(y.removed)
+  end
+  local first, last = index, index
+  while first > 1 and adjacent(hunks[first - 1], hunks[first]) do
+    first = first - 1
+  end
+  while last < #hunks and adjacent(hunks[last], hunks[last + 1]) do
+    last = last + 1
+  end
+  if first == last then
+    return h
+  end
+  local merged = {}
+  for _, side in ipairs { 'removed', 'added' } do
+    local lines = {}
+    for i = first, last do
+      vim.list_extend(lines, hunks[i][side].lines)
+    end
+    merged[side] = {
+      start = start(hunks[first][side]) - (#lines == 0 and 1 or 0),
+      count = #lines,
+      lines = lines,
+    }
+  end
+  return merged
+end
+
+local function render(buf, h, original)
+  local old, new = h.removed, h.added
+  local a, b = start(old), start(new)
+  local digits =
+    math.max(3, #tostring(math.max(a + old.count, b + new.count) + 1))
+  local fmt = ' %' .. digits .. 's  %' .. digits .. 's │ %s '
+  local lines, colors = {}, {}
+  local function row(left, right, marker, text, color)
+    lines[#lines + 1] = fmt:format(left or '', right or '', marker)
+      .. text:gsub('\r$', '')
+    colors[#lines] = color
+  end
+  local function context(left, right)
+    if left < 1 or right < 1 or right > api.nvim_buf_line_count(buf) then
+      return false
+    end
+    local text = api.nvim_buf_get_lines(buf, right - 1, right, false)[1]
+    -- Never label a neighboring change as unchanged context.
+    if
+      not original
+      or not original[left]
+      or original[left]:gsub('\r$', '') ~= text
+    then
+      return false
+    end
+    row(left, right, ' ', text, 'GitPreviewContext')
+    return true
+  end
+  local before = math.min(2, a - 1, b - 1)
+  for i = 1, before do
+    local prev = original and original[a - i]
+    if
+      not prev
+      or prev:gsub('\r$', '')
+        ~= api.nvim_buf_get_lines(buf, b - i - 1, b - i, false)[1]
+    then
+      before = i - 1
+      break
+    end
+  end
+  for i = before, 1, -1 do
+    context(a - i, b - i)
+  end
+  for i, text in ipairs(old.lines) do
+    row(a + i - 1, nil, '-', text, 'GitPreviewRemoved')
+  end
+  for i, text in ipairs(new.lines) do
+    row(nil, b + i - 1, '+', text, 'GitPreviewAdded')
+  end
+  for i = 0, 1 do
+    if not context(a + old.count + i, b + new.count + i) then
+      break
+    end
+  end
+
+  local preview = api.nvim_create_buf(false, true)
+  vim.bo[preview].bufhidden = 'wipe'
+  vim.bo[preview].tabstop = vim.bo[buf].tabstop
+  api.nvim_buf_set_lines(preview, 0, -1, false, lines)
+  vim.bo[preview].modifiable = false
+  for i, color in ipairs(colors) do
+    api.nvim_buf_set_extmark(preview, ns, i - 1, 0, { line_hl_group = color })
+  end
+  local prefix = #fmt:format('', '', ' ')
+  local function emphasize(regions, offset, group)
+    for _, region in ipairs(regions) do
+      if region[4] > region[3] then
+        api.nvim_buf_add_highlight(
+          preview,
+          ns,
+          group,
+          offset + region[1] - 1,
+          prefix + region[3] - 1,
+          prefix + region[4] - 1
+        )
+      end
+    end
+  end
+  if old.count == new.count and old.count <= 100 then
+    local removed, added =
+      require('gitsigns.diff_int').run_word_diff(old.lines, new.lines)
+    emphasize(removed, before, 'GitPreviewRemovedWord')
+    emphasize(added, before + old.count, 'GitPreviewAddedWord')
+  end
+  return preview, lines
+end
+
+local function show(p, keyboard)
   local buf = api.nvim_win_get_buf(p.winid)
   local cache = require('gitsigns.cache').cache[buf]
   if not cache then
     return
   end
-  local hunks = require 'gitsigns.hunks'
-  local h = hunks.find_hunk(p.line, cache.hunks)
+  local h = block(p.line, cache.hunks)
   local staged = not h
-  h = h or hunks.find_hunk(p.line, cache.hunks_staged)
+  h = h or block(p.line, cache.hunks_staged)
   if not h then
     return
   end
-  local lines = hunks.patch_lines(h, vim.bo[buf].fileformat)
-  if #lines == 0 then
-    return
-  end
-  local height = math.min(#lines, 14, math.floor(vim.o.lines / 3))
-  local width = 32
+  local b, lines =
+    render(buf, h, staged and cache.compare_text_head or cache.compare_text)
+  local width = 36
   for _, line in ipairs(lines) do
     width = math.max(width, vim.fn.strdisplaywidth(line))
   end
-  width = math.min(width, 100, vim.o.columns - 6)
-  local above = p.screenrow + height + 3 > vim.o.lines
-  local b = api.nvim_create_buf(false, true)
-  vim.bo[b].bufhidden = 'wipe'
-  api.nvim_buf_set_lines(b, 0, -1, false, lines)
-  vim.bo[b].modifiable = false
-  local title = (' %s +%d −%d '):format(
-    staged and 'Staged' or 'Git',
-    h.added.count,
-    h.removed.count
-  )
-  popup = api.nvim_open_win(b, false, {
+  width = math.min(width, vim.o.columns - 6)
+  local above = p.screenrow > vim.o.lines / 2
+  local available = above and p.screenrow - 3 or vim.o.lines - p.screenrow - 3
+  local height =
+    math.max(1, math.min(#lines, available, keyboard and vim.o.lines or 16))
+  local footer
+  if #lines > height then
+    footer = keyboard and ' Scroll · q close '
+      or ' Space h p at change to scroll '
+  end
+  popup = api.nvim_open_win(b, keyboard, {
     relative = 'editor',
     style = 'minimal',
-    focusable = false,
-    mouse = false,
+    focusable = keyboard,
+    mouse = keyboard,
     row = above and p.screenrow - 1 or p.screenrow,
-    col = math.min(p.screencol + 1, vim.o.columns - width - 2),
+    col = math.max(0, math.min(p.screencol + 1, vim.o.columns - width - 2)),
     anchor = above and 'SW' or 'NW',
     width = width,
     height = height,
     border = 'rounded',
-    title = title,
-    footer = #lines > height and ' Space h p at change for full diff ' or nil,
+    title = (' %s +%d −%d '):format(
+      staged and 'Staged' or 'Git',
+      h.added.count,
+      h.removed.count
+    ),
+    footer = footer,
   })
   vim.wo[popup].wrap = false
   vim.wo[popup].winblend = 0
-  for i, line in ipairs(lines) do
-    local group = line:sub(1, 1) == '+' and 'GitSignsAdd' or 'GitSignsDelete'
-    api.nvim_buf_add_highlight(b, -1, group, i - 1, 0, -1)
+  if keyboard then
+    for _, key in ipairs { 'q', '<Esc>', '<leader>hp' } do
+      vim.keymap.set('n', key, dismiss, { buffer = b, nowait = true })
+    end
+    api.nvim_create_autocmd('BufLeave', {
+      buffer = b,
+      once = true,
+      callback = function()
+        local win = popup
+        vim.schedule(function()
+          if popup == win then
+            dismiss()
+          end
+        end)
+      end,
+    })
   end
 end
 
+function M.preview()
+  dismiss()
+  local win = api.nvim_get_current_win()
+  local line = vim.fn.line '.'
+  show({
+    winid = win,
+    line = line,
+    screenrow = vim.fn.screenpos(win, line, vim.fn.col '.').row,
+    screencol = api.nvim_win_get_position(win)[2] + 1,
+  }, true)
+end
+
+local function highlights()
+  api.nvim_set_hl(0, 'GitPreviewContext', { fg = '#9099b7' })
+  api.nvim_set_hl(0, 'GitPreviewRemoved', { bg = '#43232f', fg = '#ffb4b4' })
+  api.nvim_set_hl(0, 'GitPreviewAdded', { bg = '#163a32', fg = '#a5e6b3' })
+  api.nvim_set_hl(0, 'GitPreviewRemovedWord', { bg = '#80374b', bold = true })
+  api.nvim_set_hl(0, 'GitPreviewAddedWord', { bg = '#226447', bold = true })
+end
+
 function M.setup()
+  highlights()
+  api.nvim_create_autocmd('ColorScheme', { callback = highlights })
   vim.o.mousemoveevent = true
   vim.keymap.set('n', '<MouseMove>', function()
+    if popup and not target and api.nvim_win_is_valid(popup) then
+      return
+    end
     local p = vim.fn.getmousepos()
     -- Two sign slots occupy the first four cells, before line numbers.
     if p.winid == 0 or p.line == 0 or p.wincol > 4 then
@@ -92,7 +253,15 @@ function M.setup()
       return
     end
     target = p
-    timer:start(220, 0, vim.schedule_wrap(show))
+    timer:start(
+      220,
+      0,
+      vim.schedule_wrap(function()
+        if target == p and api.nvim_win_is_valid(p.winid) then
+          show(p, false)
+        end
+      end)
+    )
   end, { desc = 'Preview Git changes in the gutter' })
   api.nvim_create_autocmd(
     { 'CursorMoved', 'InsertEnter', 'WinLeave', 'WinScrolled', 'FocusLost' },

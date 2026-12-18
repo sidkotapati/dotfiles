@@ -91,7 +91,7 @@ return {
     {
       '<leader>hp',
       function()
-        require('gitsigns').preview_hunk()
+        require('config.git_hover').preview()
       end,
       desc = 'git [p]review hunk',
     },
