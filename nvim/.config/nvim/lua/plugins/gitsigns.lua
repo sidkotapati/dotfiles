@@ -1,6 +1,10 @@
 return {
   'lewis6991/gitsigns.nvim',
   event = { 'BufReadPre', 'BufNewFile' },
+  config = function(_, opts)
+    require('gitsigns').setup(opts)
+    require('config.git_hover').setup()
+  end,
   opts = {
     signs = {
       add = { text = '┃' },
