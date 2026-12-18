@@ -126,3 +126,5 @@ vim.keymap.set('n', '<leader>sR', ':%s/', { desc = '[S]earch and [R]eplace in fi
 vim.keymap.set({ 'n', 'i' }, '<C-f>', function()
   require('config.file_find').open()
 end, { desc = 'Find and replace in current file' })
+
+require('config.inline').setup()

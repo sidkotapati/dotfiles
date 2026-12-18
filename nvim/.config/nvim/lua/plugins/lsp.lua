@@ -251,11 +251,14 @@ return {
       local ensure_installed = vim.tbl_keys(servers or {})
       vim.list_extend(ensure_installed, {
         'stylua', -- Used to format Lua code
-        'prettierd',
         'clang-format',
         'black',
         'isort',
       })
+      -- Mason installs prettierd through npm. Retry only once npm is available.
+      if vim.fn.executable 'npm' == 1 then
+        table.insert(ensure_installed, 'prettierd')
+      end
       require('mason-tool-installer').setup {
         ensure_installed = ensure_installed,
       }
