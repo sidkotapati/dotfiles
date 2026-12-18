@@ -9,6 +9,11 @@ return {
     config = function()
       ---@diagnostic disable-next-line: missing-fields
       require('tokyonight').setup {
+        on_highlights = function(hl)
+          hl.GitSignsAdd = { fg = '#73c991' }
+          hl.GitSignsChange = { fg = '#60a5fa' }
+          hl.GitSignsDelete = { fg = '#f85149' }
+        end,
         styles = {
           comments = { italic = false }, -- Disable italics in comments
         },
