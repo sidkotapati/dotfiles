@@ -466,8 +466,12 @@ function M.open(dir, s)
           panel(s, layout)
         end)
       end
+      -- Reserve Ctrl-R for replacement here, without waiting for Telescope's insert chords.
+      for _, suffix in ipairs { '<C-w>', '<C-a>', '<C-f>', '<C-l>' } do
+        map('i', '<C-r>' .. suffix, false)
+      end
       for _, mode in ipairs { 'i', 'n' } do
-        map(mode, '<C-r>', toggle)
+        map(mode, '<C-r>', toggle, { nowait = true })
         map(mode, '<Esc>', actions.close)
       end
       return true
