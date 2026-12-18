@@ -67,3 +67,6 @@ vim.keymap.set(editor_modes, '<D-b>', '<Esc><Cmd>NvimTreeToggle<CR>', { desc = '
 vim.keymap.set('n', '<leader>e', '<Cmd>NvimTreeToggle<CR>', { desc = 'Toggle file tree' })
 
 vim.keymap.set('i', 'jk', '<Esc>', { desc = 'Exit insert mode' })
+
+-- Preview substitutions in the current file with inccommand=split.
+vim.keymap.set('n', '<leader>sR', ':%s/', { desc = '[S]earch and [R]eplace in file' })
