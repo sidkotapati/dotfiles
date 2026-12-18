@@ -260,6 +260,20 @@ return {
         ensure_installed = ensure_installed,
       }
 
+      -- Mason v2 enables servers through Neovim's native LSP configuration.
+      vim.lsp.config('clangd', {
+        before_init = function(params, config)
+          local root = config.root_dir
+          if root and vim.uv.fs_stat(root .. '/MODULE.bazel') then
+            -- Bazel includes are workspace-relative when no compile database exists.
+            local opts = params.initializationOptions or {}
+            opts.fallbackFlags = opts.fallbackFlags or {}
+            table.insert(opts.fallbackFlags, '-I' .. root)
+            params.initializationOptions = opts
+          end
+        end,
+      })
+
       require('mason-lspconfig').setup {
         ensure_installed = {}, -- explicitly set to an empty table (Kickstart populates installs via mason-tool-installer)
         automatic_installation = false,
