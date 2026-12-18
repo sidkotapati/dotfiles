@@ -358,7 +358,7 @@ local function panel(s, pos)
         #rows,
         vim.tbl_count(files)
       )
-      if vim.fn.confirm(msg, '&Replace all\n&Cancel', 2) ~= 1 then
+      if vim.fn.confirm(msg, '&Replace all\n&Cancel', 1) ~= 1 then
         return
       end
     end
