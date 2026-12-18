@@ -70,3 +70,7 @@ vim.keymap.set('i', 'jk', '<Esc>', { desc = 'Exit insert mode' })
 
 -- Preview substitutions in the current file with inccommand=split.
 vim.keymap.set('n', '<leader>sR', ':%s/', { desc = '[S]earch and [R]eplace in file' })
+
+vim.keymap.set({ 'n', 'i' }, '<C-f>', function()
+  require('config.file_find').open()
+end, { desc = 'Find and replace in current file' })
