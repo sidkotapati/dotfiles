@@ -14,3 +14,13 @@ vim.api.nvim_create_autocmd('TextYankPost', {
     vim.highlight.on_yank()
   end,
 })
+
+-- A single colon after an identifier looks like a label to C indentation.
+-- Keep the indent stable while the user types a C++ scope operator.
+vim.api.nvim_create_autocmd('FileType', {
+  pattern = { 'cpp', 'objcpp', 'cuda' },
+  callback = function()
+    vim.opt_local.cinkeys:remove(':')
+    vim.opt_local.indentkeys:remove(':')
+  end,
+})

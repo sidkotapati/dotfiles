@@ -3,7 +3,16 @@ vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>')
 
 -- Diagnostic keymaps
 local clang_types = { c = true, cpp = true, objc = true, objcpp = true, cuda = true }
-local clang_muted = false
+local clang_muted = vim.g.clang_diagnostics_muted == true
+
+-- Disable clangd at its source too. A plugin restoring a buffer's diagnostics
+-- after a diff view must not override the explicit session preference.
+local function sync_clang_client(client)
+  if client and client.name == 'clangd' then
+    local ns = vim.lsp.diagnostic.get_namespace(client.id, false)
+    vim.diagnostic.enable(not clang_muted, { ns_id = ns })
+  end
+end
 
 local function sync_clang_diagnostics(buf)
   if not clang_types[vim.bo[buf].filetype] then return end
@@ -14,16 +23,24 @@ local function sync_clang_diagnostics(buf)
 end
 
 -- A new buffer or a reattached language server should respect the session toggle.
-vim.api.nvim_create_autocmd({ 'FileType', 'BufEnter', 'LspAttach' }, {
+vim.api.nvim_create_autocmd({ 'FileType', 'BufEnter', 'LspAttach', 'InsertLeave', 'DiagnosticChanged' }, {
   group = vim.api.nvim_create_augroup('ClangDiagnosticPreference', { clear = true }),
   callback = function(event)
-    if clang_muted then sync_clang_diagnostics(event.buf) end
+    if not clang_muted then return end
+    if event.event == 'LspAttach' then
+      sync_clang_client(vim.lsp.get_client_by_id(event.data.client_id))
+    end
+    sync_clang_diagnostics(event.buf)
   end,
 })
 
 vim.keymap.set('n', '<leader>td', function()
   if clang_types[vim.bo.filetype] then
     clang_muted = not clang_muted
+    vim.g.clang_diagnostics_muted = clang_muted
+    for _, client in ipairs(vim.lsp.get_clients { name = 'clangd' }) do
+      sync_clang_client(client)
+    end
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
       if vim.api.nvim_buf_is_loaded(buf) then sync_clang_diagnostics(buf) end
     end

@@ -90,7 +90,15 @@ return {
     },
 
     completion = {
-      trigger = { show_on_keyword = true, show_on_trigger_character = true, show_on_backspace_in_keyword = true },
+      trigger = {
+        show_on_keyword = true,
+        show_on_trigger_character = true,
+        show_on_backspace_in_keyword = true,
+        show_on_blocked_trigger_characters = function()
+          if clang[vim.bo.filetype] then return { ' ', '\n', '\t', ':' } end
+          return { ' ', '\n', '\t' }
+        end,
+      },
       menu = { auto_show = true },
       list = { selection = { preselect = true, auto_insert = false } },
       ghost_text = { enabled = true },
@@ -105,8 +113,10 @@ return {
         return { 'lsp', 'path', 'snippets', 'buffer', 'lazydev' }
       end,
       -- Blink bypasses this threshold for manual requests and LSP triggers.
-      min_keyword_length = function()
-        return clang[vim.bo.filetype] and 2 or 0
+      min_keyword_length = function(ctx)
+        if not clang[vim.bo.filetype] then return 0 end
+        local prefix = ctx.line:sub(1, ctx.bounds.start_col - 1)
+        return prefix:sub(-2) == '::' and 1 or 2
       end,
       providers = {
         lazydev = {
