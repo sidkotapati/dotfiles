@@ -65,3 +65,5 @@ local editor_modes = { 'n', 'i', 'x' }
 vim.keymap.set(editor_modes, '<D-p>', '<Esc><Cmd>Telescope find_files<CR>', { desc = 'Find files' })
 vim.keymap.set(editor_modes, '<D-b>', '<Esc><Cmd>NvimTreeToggle<CR>', { desc = 'Toggle file tree' })
 vim.keymap.set('n', '<leader>e', '<Cmd>NvimTreeToggle<CR>', { desc = 'Toggle file tree' })
+
+vim.keymap.set('i', 'jk', '<Esc>', { desc = 'Exit insert mode' })
