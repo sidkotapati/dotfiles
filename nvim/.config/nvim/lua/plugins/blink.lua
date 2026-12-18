@@ -1,3 +1,20 @@
+local clang = { c = true, cpp = true, objc = true, objcpp = true, cuda = true }
+
+local function in_comment()
+  -- Check the character just typed, including at the end of a comment.
+  local row, col = unpack(vim.api.nvim_win_get_cursor(0))
+  if col == 0 then return false end
+  if vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()] then
+    local node = vim.treesitter.get_node { pos = { row - 1, col - 1 }, ignore_injections = true }
+    if node and node:type():find('comment') then return true end
+  end
+  -- Vim syntax handles C++ on machines without a Tree-sitter parser.
+  for _, id in ipairs(vim.fn.synstack(row, col)) do
+    if vim.fn.synIDattr(id, 'name'):lower():find('comment') then return true end
+  end
+  return false
+end
+
 return {
   'saghen/blink.cmp',
   event = 'VimEnter',
@@ -34,6 +51,9 @@ return {
   --- @module 'blink.cmp'
   --- @type blink.cmp.Config
   opts = {
+    enabled = function()
+      return not clang[vim.bo.filetype] or not in_comment()
+    end,
     keymap = {
       -- 'default' (recommended) for mappings similar to built-in completions
       --   <c-y> to accept ([y]es) the completion.
@@ -80,7 +100,14 @@ return {
     },
 
     sources = {
-      default = { 'lsp', 'path', 'snippets', 'buffer', 'lazydev' },
+      default = function()
+        if clang[vim.bo.filetype] then return { 'lsp', 'path' } end
+        return { 'lsp', 'path', 'snippets', 'buffer', 'lazydev' }
+      end,
+      -- Blink bypasses this threshold for manual requests and LSP triggers.
+      min_keyword_length = function()
+        return clang[vim.bo.filetype] and 2 or 0
+      end,
       providers = {
         lazydev = {
           module = 'lazydev.integrations.blink',
