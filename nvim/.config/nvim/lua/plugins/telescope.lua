@@ -16,6 +16,7 @@ return {
   opts = {
     defaults = {
       sorting = false,
+      winblend = 0,
       file_ignore_patterns = {
         '.git/',
         'target/',
@@ -95,15 +96,13 @@ return {
     },
     {
       '<leader>/',
-      function()
-        require('telescope.builtin').current_buffer_fuzzy_find(
-          require('telescope.themes').get_dropdown {
-            winblend = 10,
-            previewer = false,
-          }
-        )
-      end,
-      desc = '[/] Fuzzily search in current buffer',
+      function() require('config.find_replace').open(false) end,
+      desc = 'Search current file',
+    },
+    {
+      '<leader>?',
+      function() require('config.find_replace').open(true) end,
+      desc = 'Search working directory',
     },
     {
       '<leader>s/',
