@@ -2,12 +2,39 @@
 vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>')
 
 -- Diagnostic keymaps
+local clang_types = { c = true, cpp = true, objc = true, objcpp = true, cuda = true }
+local clang_muted = false
+
+local function sync_clang_diagnostics(buf)
+  if not clang_types[vim.bo[buf].filetype] then return end
+  local filter = { bufnr = buf }
+  if vim.diagnostic.is_enabled(filter) == clang_muted then
+    vim.diagnostic.enable(not clang_muted, filter)
+  end
+end
+
+-- A new buffer or a reattached language server should respect the session toggle.
+vim.api.nvim_create_autocmd({ 'FileType', 'BufEnter', 'LspAttach' }, {
+  group = vim.api.nvim_create_augroup('ClangDiagnosticPreference', { clear = true }),
+  callback = function(event)
+    if clang_muted then sync_clang_diagnostics(event.buf) end
+  end,
+})
+
 vim.keymap.set('n', '<leader>td', function()
+  if clang_types[vim.bo.filetype] then
+    clang_muted = not clang_muted
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      if vim.api.nvim_buf_is_loaded(buf) then sync_clang_diagnostics(buf) end
+    end
+    vim.notify('C/C++ diagnostics ' .. (clang_muted and 'OFF' or 'ON') .. ' for this session')
+    return
+  end
   local filter = { bufnr = vim.api.nvim_get_current_buf() }
   local enabled = not vim.diagnostic.is_enabled(filter)
   vim.diagnostic.enable(enabled, filter)
   vim.notify('Diagnostics ' .. (enabled and 'ON' or 'OFF') .. ' for this buffer')
-end, { desc = '[T]oggle [D]iagnostics for this buffer' })
+end, { desc = '[T]oggle [D]iagnostics' })
 
 vim.keymap.set(
   'n',
