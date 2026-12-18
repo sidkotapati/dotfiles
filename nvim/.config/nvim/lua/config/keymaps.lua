@@ -3,7 +3,10 @@ vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>')
 
 -- Diagnostic keymaps
 local clang_types = { c = true, cpp = true, objc = true, objcpp = true, cuda = true }
-local clang_muted = vim.g.clang_diagnostics_muted == true
+-- Remember an explicit mute across editor restarts. Fresh installs start enabled.
+local mute_file = vim.fn.stdpath 'state' .. '/clang-diagnostics-muted'
+local clang_muted = vim.fn.filereadable(mute_file) == 1
+vim.g.clang_diagnostics_muted = clang_muted
 
 -- Disable clangd at its source too. A plugin restoring a buffer's diagnostics
 -- after a diff view must not override the explicit session preference.
@@ -38,13 +41,18 @@ vim.keymap.set('n', '<leader>td', function()
   if clang_types[vim.bo.filetype] then
     clang_muted = not clang_muted
     vim.g.clang_diagnostics_muted = clang_muted
+    if clang_muted then
+      vim.fn.writefile({}, mute_file)
+    elseif vim.fn.filereadable(mute_file) == 1 then
+      vim.fn.delete(mute_file)
+    end
     for _, client in ipairs(vim.lsp.get_clients { name = 'clangd' }) do
       sync_clang_client(client)
     end
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
       if vim.api.nvim_buf_is_loaded(buf) then sync_clang_diagnostics(buf) end
     end
-    vim.notify('C/C++ diagnostics ' .. (clang_muted and 'OFF' or 'ON') .. ' for this session')
+    vim.notify('C/C++ diagnostics ' .. (clang_muted and 'OFF' or 'ON') .. ' (remembered)')
     return
   end
   local filter = { bufnr = vim.api.nvim_get_current_buf() }
