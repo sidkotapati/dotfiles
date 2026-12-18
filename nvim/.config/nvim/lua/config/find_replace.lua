@@ -446,6 +446,7 @@ function M.open(dir, s)
   local actions = require 'telescope.actions'
   local state = require 'telescope.actions.state'
   local opts = require('telescope.themes').get_dropdown {
+    layout_config = { width = 0.90, height = 0.80 },
     winblend = 0,
     previewer = false,
     default_text = s.query,
