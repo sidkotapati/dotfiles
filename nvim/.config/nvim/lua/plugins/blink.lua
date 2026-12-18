@@ -1,5 +1,16 @@
 local clang = { c = true, cpp = true, objc = true, objcpp = true, cuda = true }
 
+-- Let the C indenter align an under-indented line in one keystroke.
+local function smart_indent()
+  if not clang[vim.bo.filetype] or vim.fn.mode() ~= 'i' then return end
+  local row, col = unpack(vim.api.nvim_win_get_cursor(0))
+  local line = vim.api.nvim_get_current_line()
+  if line:sub(1, col):find('%S') or vim.fn.indent(row) >= vim.fn.cindent(row) then return end
+  -- Native insert-mode Ctrl-F reindents without invoking the Find mapping.
+  vim.api.nvim_feedkeys(vim.keycode('<C-f>'), 'ni', false)
+  return true
+end
+
 local function in_comment()
   -- Check the character just typed, including at the end of a comment.
   local row, col = unpack(vim.api.nvim_win_get_cursor(0))
@@ -78,7 +89,7 @@ return {
       -- See :h blink-cmp-config-keymap for defining your own keymap
       preset = 'default',
       ['<CR>'] = { 'select_and_accept', 'fallback' },
-      ['<Tab>'] = { 'select_and_accept', 'snippet_forward', 'fallback' },
+      ['<Tab>'] = { 'select_and_accept', 'snippet_forward', smart_indent, 'fallback' },
 
       -- For more advanced Luasnip keymaps (e.g. selecting choice nodes, expansion) see:
       --    https://github.com/L3MON4D3/LuaSnip?tab=readme-ov-file#keymaps
