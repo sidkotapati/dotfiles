@@ -1,0 +1,44 @@
+{
+    "vscode-neovim.neovimExecutablePaths.darwin": "/opt/homebrew/bin/nvim", // replace with your nvim path
+    "vscode-neovim.compositeKeys": {
+        "jk": {
+            // Use lua to execute any logic
+            "command": "vscode-neovim.lua",
+            "args": [
+                [
+                    "local code = require('vscode')",
+                    "code.action('vscode-neovim.escape')",
+                    "code.action('workbench.action.files.save')",
+                ],
+            ],
+        },
+    },
+    "workbench.editor.showTabs": "none",
+    "workbench.editor.enablePreview": false,
+    "editor.minimap.enabled": false,
+    "extensions.experimental.affinity": {
+        "asvetliakov.vscode-neovim": 1
+    },
+    "workbench.colorTheme": "Tokyo Night Dark",
+    "files.autoSave": "afterDelay",
+    "zenMode.fullScreen": true,
+    "zenMode.centerLayout": false,
+    "zenMode.hideStatusBar": true,
+    "zenMode.hideLineNumbers": false,
+    "zenMode.showTabs": "none",
+    "git.autofetch": true,
+    "editor.inlineSuggest.enabled": false,
+    "github.copilot.enable": {
+        "*": true,
+        "plaintext": false,
+        "markdown": false
+    },
+    "chat.viewSessions.orientation": "stacked",
+    "editor.wordWrap": "on",
+    "editor.lineNumbers": "relative",
+    "editor.cursorSmoothCaretAnimation": "on",
+    "editor.cursorBlinking": "smooth",
+    "chat.disableAIFeatures": false,
+    "python.createEnvironment.trigger": "off",
+    "debug.breakpointsView.presentation": "tree"
+}
